@@ -1,0 +1,67 @@
+import nltk
+import PyPDF2
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
+nltk.download('punkt')
+
+# Function to extract text from PDF
+def extract_text_from_pdf(file_path):
+    text = ""
+    with open(file_path, 'rb') as file:
+        reader = PyPDF2.PdfReader(file)
+        for page in reader.pages:
+            text += page.extract_text()
+    return text
+
+# Function to calculate similarity
+def calculate_similarity(resume_text, job_desc):
+    text = [resume_text, job_desc]
+    
+    cv = CountVectorizer()
+    matrix = cv.fit_transform(text)
+    
+    similarity = cosine_similarity(matrix)[0][1]
+    return round(similarity * 100, 2)
+
+# Function to extract keywords
+def get_keywords(text):
+    tokens = nltk.word_tokenize(text.lower())
+    keywords = [word for word in tokens if word.isalnum()]
+    return set(keywords)
+
+# Function to compare skills
+def skill_analysis(resume_text, job_desc):
+    resume_keywords = get_keywords(resume_text)
+    job_keywords = get_keywords(job_desc)
+    
+    matched = resume_keywords.intersection(job_keywords)
+    missing = job_keywords - resume_keywords
+    
+    return matched, missing
+
+# Main Program
+if __name__ == "__main__":
+    
+    # Provide your resume PDF path
+    resume_path = "resume.pdf"
+    
+    # Example job description
+    job_description = """
+    Looking for a software developer with skills in Python, Machine Learning,
+    Data Structures, Algorithms, SQL, and problem-solving.
+    """
+    
+    resume_text = extract_text_from_pdf(resume_path)
+    
+    score = calculate_similarity(resume_text, job_description)
+    
+    matched, missing = skill_analysis(resume_text, job_description)
+    
+    print(f"\nResume Match Score: {score}%\n")
+    
+    print("Matched Skills:")
+    print(matched)
+    
+    print("\nMissing Skills:")
+    print(missing)
